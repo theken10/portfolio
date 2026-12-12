@@ -1,11 +1,34 @@
 # NetChangeGuard
 
-Offline network configuration change validation and packet-path impact analysis.
+**Network Configuration Change Validation & Packet-Path Impact Analysis Engine**
 
-This folder contains the v1.0.0 source archive. Download `NetChangeGuard_v1.0.0.tar.xz`, extract it, and follow the included README.md. Requires Python 3.11+.
+NetChangeGuard is an independent offline engineering tool for reviewing network configuration changes before deployment. It parses a documented subset of Cisco IOS XE-style CLI configuration, checks configuration and topology consistency, compares before/after snapshots, estimates change risk, generates a targeted test plan, and simulates IPv4 forwarding through static routes and extended ACLs.
 
-**Validated locally:** 14 unit/API tests pass; baseline topology passes static validation; ACL change risk report returns HIGH (45/100); TCP/443 is blocked after the proposed ACL change while ICMP remains delivered through EDGE1 → CORE1 → DC1.
+It is a portfolio simulator only: it is not Cisco software, not pyATS, does not connect to physical routers/switches, and never pushes configuration to devices.
 
-This is an independent portfolio simulator. It does not connect to or configure Cisco devices, is not Cisco/pyATS software, and only models the documented IPv4/IOS XE-style command subset.
+## Main capabilities
+- Parse hostnames, interfaces, IPv4 addresses, VLANs, access/trunk attributes, ACL attachments and static routes.
+- Validate duplicate IPv4 addresses, undefined access VLANs, missing ACL references, disconnected static next hops, trunk inconsistencies, routed-link subnet mismatches, and conservative ACL shadowing.
+- Compare before/after configs and generate a transparent 0–100 change-risk heuristic plus targeted test plan.
+- Simulate IPv4 packet paths using longest-prefix match, next-hop lookup, interface state, inbound/outbound ACL evaluation, and implicit deny.
+- Provide CLI, optional FastAPI endpoints, sample three-device topology, and tests.
 
-Project docs inside the archive include architecture, role alignment, sample configs, CI, and an interview guide.
+## Run
+Python 3.11+ required.
+
+```bash
+python -m venv .venv
+python -m pip install -e ".[test,api]"
+python -m pytest
+```
+
+CLI demos:
+```bash
+netchangeguard validate --configs examples/before --topology examples/topology.json
+netchangeguard diff --before examples/before --after examples/after
+netchangeguard trace --configs examples/after --topology examples/topology.json --source-device EDGE1 --source-ip 10.0.12.1 --destination-ip 172.16.10.50 --protocol tcp --destination-port 443
+```
+
+The sample proposed ACL change blocks TCP/443 while ICMP still reaches DC1 through EDGE1 → CORE1 → DC1. The 45/100 HIGH score is a transparent heuristic, not an outage probability.
+
+For full setup, limitations, API usage and interview notes, see the source package README and docs. This project demonstrates an offline validation workflow; it must not be described as Cisco employment or production deployment.
