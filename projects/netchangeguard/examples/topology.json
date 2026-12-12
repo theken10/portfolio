@@ -1,0 +1,13 @@
+{
+  "name": "three-router branch-to-datacenter lab",
+  "links": [
+    {
+      "a": {"device": "EDGE1", "interface": "GigabitEthernet0/0"},
+      "b": {"device": "CORE1", "interface": "GigabitEthernet0/0"}
+    },
+    {
+      "a": {"device": "CORE1", "interface": "GigabitEthernet0/1"},
+      "b": {"device": "DC1", "interface": "GigabitEthernet0/0"}
+    }
+  ]
+}
