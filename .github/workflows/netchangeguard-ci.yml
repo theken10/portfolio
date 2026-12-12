@@ -1,0 +1,40 @@
+name: NetChangeGuard CI
+on:
+  push:
+    paths:
+      - "projects/netchangeguard/**"
+      - ".github/workflows/netchangeguard-ci.yml"
+  pull_request:
+    paths:
+      - "projects/netchangeguard/**"
+      - ".github/workflows/netchangeguard-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/netchangeguard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project with API and test extras
+        run: python -m pip install -e ".[test,api]"
+      - name: Run unit and API tests
+        run: python -m pytest
+      - name: Validate sample topology
+        run: netchangeguard validate --configs examples/before --topology examples/topology.json
+      - name: Analyse sample change
+        run: netchangeguard diff --before examples/before --after examples/after --json
+      - name: Verify HTTPS is denied by proposed change
+        run: |
+          set +e
+          netchangeguard trace --configs examples/after --topology examples/topology.json --source-device EDGE1 --source-ip 10.0.12.1 --destination-ip 172.16.10.50 --protocol tcp --destination-port 443 --json
+          status=$?
+          set -e
+          test "$status" -eq 3
+      - name: Verify ICMP remains reachable
+        run: netchangeguard trace --configs examples/after --topology examples/topology.json --source-device EDGE1 --source-ip 10.0.12.1 --destination-ip 172.16.10.50 --protocol icmp --json
